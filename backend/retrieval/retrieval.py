@@ -11,6 +11,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from backend.prompts.prompts import PROMPT_REGISTRY
 from operator import itemgetter
 from langchain_core.output_parsers import StrOutputParser
+from dotenv import load_dotenv
+import os
 
 
 class ConversationalRAG:
@@ -19,6 +21,7 @@ class ConversationalRAG:
     # constriuctor
     def __init__(self):
         # build retrieval
+        load_dotenv()
         self.embed_model = ModelLoader().load_embedding()
         self.config = load_config()
         self.llm = self.__load_llm()
@@ -85,8 +88,10 @@ class ConversationalRAG:
         try:
             vectorstore = QdrantVectorStore.from_existing_collection(
                 embedding=self.embed_model,
-                path="qdrantdb",
-                collection_name="knowledge_assistant"
+                url=os.getenv("QDRANT_URL"),
+                api_key=os.getenv("QDRANT_API_KEY"),
+                collection_name="knowledge_assistant_new",
+                timeout=120
             )
             top_k = self.config["retriever"]["top_k"]
             retriever = vectorstore.as_retriever(search_args={"k": top_k})

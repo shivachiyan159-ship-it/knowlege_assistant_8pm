@@ -2,11 +2,13 @@ import sys
 
 from backend.utils.model_loader import ModelLoader
 from backend.utils.config_loader import load_config
-from backend.utils.file_ops import save_uplaod_files, read_documents
+from backend.utils.file_ops import save_uplaod_files, read_documents, generate_session_id
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from backend.logger import GLOBAL_LOGGER as log
 from backend.exception.custom_exception import CustomException
 from langchain_qdrant import QdrantVectorStore
+from dotenv import load_dotenv
+import os
 
 
 class DocumentIngestion:
@@ -16,6 +18,9 @@ class DocumentIngestion:
     def __init__(self):
         self.model_loader = ModelLoader()
         self.config = load_config()
+        load_dotenv()
+        self.session_id = generate_session_id()
+        log.info(f"session id craeted sucessfully {self.session_id}")
 
     def __splitdocuemnts(self, docs, chunksize=1000, chunkoverlap=200):
         try:
@@ -37,8 +42,11 @@ class DocumentIngestion:
             QdrantVectorStore.from_documents(
                 documents=chunks,
                 embedding=embed_model,
-                path="qdrantdb",
-                collection_name="knowledge_assistant"
+                url=os.getenv("QDRANT_URL"),
+                api_key=os.getenv("QDRANT_API_KEY"),
+                collection_name="knowledge_assistant_new",
+                batch_size=30,
+                timeout=120
             )
             log.info("stored vectors into vectordb")
 

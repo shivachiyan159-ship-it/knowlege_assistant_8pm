@@ -6,6 +6,8 @@ from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader, Te
 import re
 import uuid
 import sys
+from zoneinfo import ZoneInfo
+from datetime import datetime
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
@@ -68,8 +70,10 @@ def read_documents(paths: Iterable[Path]):
             else:
                 log.warning("unsupported extension", path=str(p))
             # pdf file content  10 items+5 items+7 items
-            docs.append(loader.load())
-            log.info("Documents successfully loaded", count=len(docs))
+            docs.extend(loader.load())
+
+        log.info("Documents successfully loaded", count=len(docs))
+        log.info("Documents successfully loaded", doc=docs)
 
         return docs
 
@@ -78,10 +82,15 @@ def read_documents(paths: Iterable[Path]):
         raise CustomException("Error loading documents")
 
 
+def generate_session_id(prefix: str = "session"):
+    ist = ZoneInfo("Asia/Kolkata")
+    return f"{prefix}_{datetime.now(ist).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
+
+
 class FastAPIFileAdapter:
     def __init__(self, uf):
         self.uf = uf
-        self.name = uf.name
+        self.name = uf.filename
 
     def getbuffer(self):
         self.uf.file.seek(0)
