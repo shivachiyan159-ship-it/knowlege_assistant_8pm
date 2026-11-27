@@ -2,6 +2,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from langchain.messages import AIMessage, HumanMessage
+
 DB_PATH = Path(__file__).resolve().with_name("chat_history.db")
 
 
@@ -21,7 +23,7 @@ def init_chat_db() -> None:
         """)
 
 
-def get_chat_history(session_id: str, limit: int = 10) -> str:
+def get_chat_history(session_id: str, limit: int = 10):
     with closing(sqlite3.connect(DB_PATH)) as conn:
         turns = conn.execute(
             """
@@ -35,10 +37,18 @@ def get_chat_history(session_id: str, limit: int = 10) -> str:
         ).fetchall()
 
     # Query the newest turns first, then present them oldest first.
-    return "\n\n".join(
-        f"User: {question}\nAssistant: {answer}"
-        for question, answer in reversed(turns)
-    )
+    # return "\n\n".join(
+    #     f"User: {question}\nAssistant: {answer}"
+    #     for question, answer in reversed(turns)
+    # )
+
+    messages = []
+
+    for question, answer in reversed(turns):
+        messages.append(HumanMessage(content=question))
+        messages.append(AIMessage(content=answer))
+
+    return messages
 
 
 def save_chat_turn(session_id: str, question: str, answer: str) -> None:

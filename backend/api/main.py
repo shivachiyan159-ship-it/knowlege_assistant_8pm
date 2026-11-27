@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import List, Optional
 import os
+from langsmith import traceable
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -72,6 +73,7 @@ def document_ingestion(files: List[UploadFile] = File(...),
 
 
 @app.post("/chat/query")
+@traceable(name="POST /chat/query", run_type="chain")
 def ChatQuery(question=Form(...), session_id: Optional[str] = Form(None)):
     try:
         log.info("calling chatquery method")
